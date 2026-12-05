@@ -25,34 +25,39 @@ function fmt(sec?: number): string {
   return `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s`
 }
 
-// Prefer an absolute deadline; fall back to eta_s + updated. This is recomputed on
-// every render (1s) so the remaining time ticks even between file updates.
-function remaining(s: Eta | null): number | undefined {
-  if (!s) return undefined
-  if (typeof s.deadline === "number") return Math.max(0, s.deadline - Date.now() / 1000)
-  if (typeof s.eta_s === "number" && typeof s.updated === "number") {
-    return Math.max(0, s.updated + s.eta_s - Date.now() / 1000)
-  }
-  return s.eta_s
-}
-
 function EtaBar() {
   const ctx = usePlugin()
   const [st, setSt] = createSignal<Eta | null>(null)
-
-  const read = () => {
-    try {
-      setSt(JSON.parse(readFileSync(STATE, "utf8")))
-    } catch {
-      setSt(null)
-    }
-  }
+  const [now, setNow] = createSignal(Date.now() / 1000)
 
   onMount(() => {
+    const read = () => {
+      try {
+        setSt(JSON.parse(readFileSync(STATE, "utf8")))
+      } catch {
+        setSt(null)
+      }
+    }
     read()
-    const timer = setInterval(read, 1000)
-    onCleanup(() => clearInterval(timer))
+    const readTimer = setInterval(read, 2000) // re-read the file every 2s
+    const nowTimer = setInterval(() => setNow(Date.now() / 1000), 1000) // tick every 1s
+    onCleanup(() => {
+      clearInterval(readTimer)
+      clearInterval(nowTimer)
+    })
   })
+
+  // Recomputes every second from the tracked `now` signal, so the remaining time
+  // ticks even though the state file only changes on the watcher's poll.
+  const remaining = () => {
+    const s = st()
+    if (!s) return undefined
+    if (typeof s.deadline === "number") return Math.max(0, s.deadline - now())
+    if (typeof s.eta_s === "number" && typeof s.updated === "number") {
+      return Math.max(0, s.updated + s.eta_s - now())
+    }
+    return s.eta_s
+  }
 
   const show = () => {
     const s = st()
@@ -67,7 +72,7 @@ function EtaBar() {
         </Show>
         <text fg="#ff9d00">ETA </text>
         <text fg={ctx.theme.text.base}>
-          {`${fmt(remaining(st()))}  ${st()!.cur ?? 0}/${st()!.total ?? 0}`}
+          {`${fmt(remaining())}  ${st()!.cur ?? 0}/${st()!.total ?? 0}`}
         </text>
       </box>
     </Show>
