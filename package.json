@@ -1,0 +1,41 @@
+{
+  "name": "opencode-eta",
+  "version": "0.1.0",
+  "description": "Thin ETA / progress indicator in the OpenCode composer footer, for any long-running task.",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./tui": "./tui.tsx"
+  },
+  "bin": {
+    "opencode-eta": "./bin/opencode-eta.mjs"
+  },
+  "files": [
+    "index.ts",
+    "tui.tsx",
+    "tui.ts",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  },
+  "peerDependencies": {
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "tui",
+    "eta",
+    "progress"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/massaindustries/OpenCodeETA.git"
+  }
+}
